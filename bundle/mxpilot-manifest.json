@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "run_id": "c550-pytorch3d-20261228",
+  "source": {
+    "repository_url": "https://github.com/facebookresearch/pytorch3d",
+    "commit": "47f40e388a0273756371c9b70838f54061d59177",
+    "license": "BSD-3-Clause"
+  },
+  "evidence": {
+    "execution": "local_on_c550",
+    "status": "measured",
+    "outcome": "bounded_local_pass",
+    "review": "repeat-local",
+    "formal_e2": false,
+    "performance_claim": false
+  },
+  "files": [
+    {
+      "path": "candidate.diff",
+      "kind": "source_diff",
+      "sha256": "33239d5e8001ce12a031f9e7051604600bed486b62e92a75c609755872af9a2c",
+      "size_bytes": 8858
+    },
+    {
+      "path": "environment.json",
+      "kind": "environment",
+      "sha256": "8549bf95557c5e694639845fb7c1caf369b918f694ac7ad6a31d72a37725af5f",
+      "size_bytes": 595
+    },
+    {
+      "path": "evaluate.py",
+      "kind": "source_code",
+      "sha256": "3ea1c0fc782939639c1fe82814b3be5a7ad4ceca48ead8fbb0ee96954d1b3c65",
+      "size_bytes": 7558
+    },
+    {
+      "path": "EVALUATION.md",
+      "kind": "documentation",
+      "sha256": "28c0895220832d0129379f12d7d3fbc02a4f8ff888903ab2ea2e0f36cb78b975",
+      "size_bytes": 2069
+    },
+    {
+      "path": "EVALUATION.zh-CN.md",
+      "kind": "documentation",
+      "sha256": "18886b99b6aaefc9c58d01f49077216ea95340e261f912471db8af86393fd245",
+      "size_bytes": 2036
+    },
+    {
+      "path": "LICENSE",
+      "kind": "license",
+      "sha256": "6da05663049417a91409fa349bfad5778ed56c9ef68226dde28dffd541481579",
+      "size_bytes": 1534
+    },
+    {
+      "path": "README.md",
+      "kind": "documentation",
+      "sha256": "e40dfd5141a7b6dc40502885848232b32048146c43d7a11a4e6d4eb3a3cb8e82",
+      "size_bytes": 2819
+    },
+    {
+      "path": "README.zh-CN.md",
+      "kind": "documentation",
+      "sha256": "6d35b5fda5d995a30fe0aff5596e31e86681c048b7eb9710678941f3c10b64da",
+      "size_bytes": 2743
+    },
+    {
+      "path": "records/baseline.json",
+      "kind": "correctness_report",
+      "sha256": "20f3f6d3b636481ab587a5d549a95bdfabb6063c552a9be355b092c2cef51b47",
+      "size_bytes": 320
+    },
+    {
+      "path": "records/evidence.json",
+      "kind": "correctness_report",
+      "sha256": "22018a41bd17a8258a77114ca4a832be88bb74123753e9143aa74c39004f5c55",
+      "size_bytes": 665
+    },
+    {
+      "path": "records/repeat.json",
+      "kind": "correctness_report",
+      "sha256": "c27c1cdb4722e406cd5145f61fc3af5e81a1e738693b7b83c28a6059f04d6859",
+      "size_bytes": 663
+    },
+    {
+      "path": "requirements.txt",
+      "kind": "environment",
+      "sha256": "4178602ea0ecba8bad546820fa78f39599d4c49adb7538d84ea86a0dcf0fd280",
+      "size_bytes": 55
+    },
+    {
+      "path": "results.json",
+      "kind": "correctness_report",
+      "sha256": "5f1b0443c77a1b9ab4058c006e8087495c9e9575a6131c8b8712e0f0253549d5",
+      "size_bytes": 1145
+    },
+    {
+      "path": "test-suite.json",
+      "kind": "manifest",
+      "sha256": "4ea37fcbfde44680908c7bd42b70adf5d6698ec4749850402126b299e75cd6b9",
+      "size_bytes": 2489
+    },
+    {
+      "path": "tests/case.py",
+      "kind": "source_code",
+      "sha256": "349144c07359b733282d5dd0e59475d2067db308fe34c0d00642a34b07e3d5b7",
+      "size_bytes": 4374
+    },
+    {
+      "path": "tests/probe.py",
+      "kind": "source_code",
+      "sha256": "6c8e62c93c2dd6fcb3f7e920f4a2354e4b690f4b07102310dbb389f7dc63889d",
+      "size_bytes": 1803
+    },
+    {
+      "path": "THIRD-PARTY.txt",
+      "kind": "documentation",
+      "sha256": "900ecf898aa41fd55402544ebaf4c06e94e3c4a0ce4dbf653e19932ef8a06a3c",
+      "size_bytes": 3351
+    }
+  ],
+  "manifest_sha256": "24602dbc29ff8b6e1d5420800780cb71c766cabbd784034663cf923e15556ad8"
+}

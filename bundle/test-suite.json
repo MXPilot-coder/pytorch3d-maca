@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "project": "pytorch3d",
+  "source": {
+    "repository_url": "https://github.com/facebookresearch/pytorch3d",
+    "commit": "47f40e388a0273756371c9b70838f54061d59177",
+    "license": "BSD-3-Clause"
+  },
+  "archive_sha256": "14f86c23981ac16864ab228cf33ce24b46d5d8b5acddaca429fd9dd181081367",
+  "after": {
+    "stock": {
+      "pytorch3d/ops/__init__.py": "94db5d29760c7dfd0df3a0832b8784a1e9df74e8fd68a11e1bcfb3631b43f14d",
+      "pytorch3d/ops/points_alignment.py": "f5898ad2732c5299839e8eaa83e1c0fb2490590232e642f4f76eaf8bba6bc716",
+      "pytorch3d/ops/knn.py": "f87023a7d3ea3185fd32a2992f4a5c45b2983d785f82176afebe926e4a1178ec"
+    },
+    "candidate": {
+      "pytorch3d/ops/__init__.py": "9c664232d8ccfa4e16eb86773d2f8736a6916dd5f26eba4a533449bdfa0f98ac",
+      "pytorch3d/ops/points_alignment.py": "e620cab617bf88fd33fa3a32d52027f23cf429204aa449dba6aeb3e77f997442",
+      "pytorch3d/ops/knn.py": "489e5aa3c08cf626aff4a1213577d1cbd5de0b2a607d7090084430b0e6467735"
+    }
+  },
+  "frames": {},
+  "evaluator": "evaluate.py",
+  "result": "results.json",
+  "command": "python3 -IB evaluate.py --run --archive upstream.tar.gz",
+  "entry": "probe.py",
+  "marker": "MXP_PROBE_OK",
+  "fixtures": [
+    {
+      "type": "seeded_python",
+      "path": "tests/case.py",
+      "sha256": "349144c07359b733282d5dd0e59475d2067db308fe34c0d00642a34b07e3d5b7"
+    }
+  ],
+  "cases": [
+    {
+      "id": "baseline",
+      "variant": "stock",
+      "driver": "probe",
+      "seed": 1903,
+      "expected_rc": 1,
+      "required": true,
+      "zh": "核对原版阻塞",
+      "en": "Confirm the original baseline failure",
+      "failure_contains": [
+        "cannot import name '_C'"
+      ],
+      "reject": [],
+      "require_over": false
+    },
+    {
+      "id": "evidence",
+      "variant": "candidate",
+      "driver": "probe",
+      "seed": 1903,
+      "expected_rc": 0,
+      "required": true,
+      "zh": "核对设备输出、CPU 参考和退出状态",
+      "en": "Check device output, CPU reference and exit status",
+      "failure_contains": [],
+      "reject": [],
+      "require_over": false
+    },
+    {
+      "id": "repeat",
+      "variant": "candidate",
+      "driver": "probe",
+      "seed": 7107,
+      "expected_rc": 0,
+      "required": true,
+      "zh": "核对设备输出、CPU 参考和退出状态",
+      "en": "Check device output, CPU reference and exit status",
+      "failure_contains": [],
+      "reject": [],
+      "require_over": false
+    }
+  ]
+}

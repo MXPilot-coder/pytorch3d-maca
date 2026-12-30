@@ -1,0 +1,13 @@
+{
+  "id": "baseline",
+  "variant": "stock",
+  "seed": 1903,
+  "rc": 1,
+  "comparisons": [],
+  "original_log_sha256": "75c19ff47236f50f10a17c0557b3f5d630233f38a203eeeb18a652da201e67b6",
+  "original_receipt_sha256": "cbabb9d0ba583d6de0126d3dd5b82e9ec203229358921a66a85e16004772a8d0",
+  "seeds": [
+    1903,
+    1974
+  ]
+}

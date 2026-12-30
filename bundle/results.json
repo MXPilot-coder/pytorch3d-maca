@@ -1,0 +1,46 @@
+{
+  "source": {
+    "repository_url": "https://github.com/facebookresearch/pytorch3d",
+    "commit": "47f40e388a0273756371c9b70838f54061d59177",
+    "license": "BSD-3-Clause"
+  },
+  "project": "PyTorch3D",
+  "description": "PyTorch3D · MetaX C550 | 无原生扩展时的张量点云 ICP 刚体配准。含补丁、可复现输入、离线校验与本机实测记录。限定范围研究版。",
+  "group": "Vision",
+  "tier": "repeat-local",
+  "execution": "local_on_c550",
+  "snapshot": "2026-12-22",
+  "plan_sha256": null,
+  "original_harness_sha256": "6c8e62c93c2dd6fcb3f7e920f4a2354e4b690f4b07102310dbb389f7dc63889d",
+  "official_e2": false,
+  "official_e3": false,
+  "value": 67.5,
+  "dimensions": [
+    3,
+    3,
+    3,
+    2,
+    2
+  ],
+  "score_kind": "registered",
+  "checks": {
+    "baseline": {
+      "passed": true,
+      "rc": 1,
+      "elements": 0,
+      "max_abs": null
+    },
+    "evidence": {
+      "passed": true,
+      "rc": 0,
+      "elements": 352,
+      "max_abs": 4.590447413822524e-07
+    },
+    "repeat": {
+      "passed": true,
+      "rc": 0,
+      "elements": 352,
+      "max_abs": 3.259312885834409e-07
+    }
+  }
+}

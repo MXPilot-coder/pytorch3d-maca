@@ -1,0 +1,231 @@
+--- a/pytorch3d/ops/__init__.py
++++ b/pytorch3d/ops/__init__.py
+@@ -6,30 +6,44 @@
+ 
+ # pyre-unsafe
+ 
+-from .ball_query import ball_query
+-from .cameras_alignment import corresponding_cameras_alignment
+-from .cubify import cubify
+-from .graph_conv import GraphConv
+-from .interp_face_attrs import interpolate_face_attributes
+-from .iou_box3d import box3d_overlap
++from importlib.util import find_spec as _find_spec
++
++
++# A present but broken extension must still report its original load error.
++_HAS_C = _find_spec("pytorch3d._C") is not None
++
++if _HAS_C:
++    from .ball_query import ball_query
++    from .cameras_alignment import corresponding_cameras_alignment
++    from .cubify import cubify
++    from .graph_conv import GraphConv
++    from .interp_face_attrs import interpolate_face_attributes
++    from .iou_box3d import box3d_overlap
++
+ from .knn import knn_gather, knn_points
+-from .laplacian_matrices import cot_laplacian, laplacian, norm_laplacian
+-from .mesh_face_areas_normals import mesh_face_areas_normals
+-from .mesh_filtering import taubin_smoothing
+-from .packed_to_padded import packed_to_padded, padded_to_packed
+-from .perspective_n_points import efficient_pnp
++
++if _HAS_C:
++    from .laplacian_matrices import cot_laplacian, laplacian, norm_laplacian
++    from .mesh_face_areas_normals import mesh_face_areas_normals
++    from .mesh_filtering import taubin_smoothing
++    from .packed_to_padded import packed_to_padded, padded_to_packed
++    from .perspective_n_points import efficient_pnp
++
+ from .points_alignment import corresponding_points_alignment, iterative_closest_point
+-from .points_normals import (
+-    estimate_pointcloud_local_coord_frames,
+-    estimate_pointcloud_normals,
+-)
+-from .points_to_volumes import (
+-    add_pointclouds_to_volumes,
+-    add_points_features_to_volume_densities_features,
+-)
+-from .sample_farthest_points import sample_farthest_points
+-from .sample_points_from_meshes import sample_points_from_meshes
+-from .subdivide_meshes import SubdivideMeshes
++
++if _HAS_C:
++    from .points_normals import (
++        estimate_pointcloud_local_coord_frames,
++        estimate_pointcloud_normals,
++    )
++    from .points_to_volumes import (
++        add_pointclouds_to_volumes,
++        add_points_features_to_volume_densities_features,
++    )
++    from .sample_farthest_points import sample_farthest_points
++    from .sample_points_from_meshes import sample_points_from_meshes
++    from .subdivide_meshes import SubdivideMeshes
++
+ from .utils import (
+     convert_pointclouds_to_tensor,
+     eyes,
+@@ -37,7 +51,9 @@
+     is_pointclouds,
+     wmean,
+ )
+-from .vert_align import vert_align
++
++if _HAS_C:
++    from .vert_align import vert_align
+ 
+ 
+ __all__ = [k for k in globals().keys() if not k.startswith("_")]
+--- a/pytorch3d/ops/points_alignment.py
++++ b/pytorch3d/ops/points_alignment.py
+@@ -11,7 +11,6 @@
+ 
+ import torch
+ from pytorch3d.ops import knn_points
+-from pytorch3d.structures import utils as strutil
+ 
+ from . import utils as oputil
+ 
+@@ -300,6 +299,9 @@
+         )
+     if weights is not None:
+         if isinstance(weights, list):
++            # Tensor-only alignment does not require the structures package.
++            from pytorch3d.structures import utils as strutil
++
+             if any(np != w.shape[0] for np, w in zip(num_points, weights)):
+                 raise ValueError(
+                     "number of weights should equal to the "
+--- a/pytorch3d/ops/knn.py
++++ b/pytorch3d/ops/knn.py
+@@ -10,12 +10,98 @@
+ from typing import Union
+ 
+ import torch
+-from pytorch3d import _C
+ from torch.autograd import Function
+ from torch.autograd.function import once_differentiable
+ 
++from . import _HAS_C
++
++if _HAS_C:
++    from pytorch3d import _C
++
+ 
+ _KNN = namedtuple("KNN", "dists idx knn")
++
++
++def _point_distance(delta, norm):
++    return (delta.abs() if norm == 1 else delta.square()).sum(dim=-1)
++
++
++@torch.no_grad()
++def _gpu_knn_indices(p1, p2, lengths2, K, norm, return_sorted):
++    """Exhaustive search with bounded query and reference tiles."""
++    N, P1, D = p1.shape
++    P2 = p2.shape[1]
++    k = min(K, P2)
++    idx = torch.zeros((N, P1, K), dtype=torch.long, device=p1.device)
++    if N == 0 or P1 == 0 or k == 0:
++        return idx
++
++    # Bound temporary coordinate differences independently of cloud size.
++    budget = 1 << 22
++    ref_step = min(1024, max(1, budget // max(D, 1)))
++    query_step = min(512, max(1, budget // (ref_step * max(D, 1) + k)))
++    ref_ids = torch.arange(P2, device=p1.device)
++    for b in range(N):
++        for start in range(0, P1, query_step):
++            query = p1[b, start : start + query_step]
++            best_d = best_i = None
++            for offset in range(0, P2, ref_step):
++                refs = p2[b, offset : offset + ref_step]
++                ids = ref_ids[offset : offset + ref_step]
++                d = _point_distance(query[:, None, :] - refs[None, :, :], norm)
++                d.masked_fill_(ids[None, :] >= lengths2[b], float("inf"))
++                candidates = ids[None, :].expand_as(d)
++                if best_d is not None:
++                    d = torch.cat((best_d, d), dim=1)
++                    candidates = torch.cat((best_i, candidates), dim=1)
++
++                # Earlier reference indices win ties, including across tiles.
++                if k == 1:
++                    take = d.argmin(dim=1, keepdim=True)
++                else:
++                    take = torch.argsort(d, dim=1, stable=True)[:, :k]
++                best_d = d.gather(1, take)
++                best_i = candidates.gather(1, take)
++
++            if not return_sorted and k > 1:
++                # Reference order also keeps invalid suffix entries last.
++                best_i = best_i.sort(dim=1).values
++            idx[b, start : start + query.shape[0], :k] = best_i
++    return idx
++
++
++def _gpu_knn_points(p1, p2, lengths1, lengths2, K, version, norm,
++                    return_nn, return_sorted):
++    if not p1.is_cuda or p2.device != p1.device:
++        raise RuntimeError("KNN without pytorch3d._C requires both clouds on one GPU.")
++    if p1.dtype != p2.dtype or not p1.is_floating_point():
++        raise TypeError("KNN requires matching floating point dtypes.")
++    if version != -1:
++        raise NotImplementedError("Explicit KNN kernel versions require pytorch3d._C.")
++    if norm not in (1, 2):
++        raise ValueError("Support for 1 or 2 norm.")
++    if not isinstance(K, int) or K < 0:
++        raise ValueError("K must be a nonnegative integer.")
++    N, P1, _ = p1.shape
++    for lengths, size in ((lengths1, P1), (lengths2, p2.shape[1])):
++        if (lengths.shape != (N,) or lengths.dtype != torch.int64
++                or lengths.device != p1.device):
++            raise ValueError("Lengths must be int64 vectors on the point cloud GPU.")
++        if ((lengths < 0) | (lengths > size)).any():
++            raise ValueError("Point cloud lengths exceed the padded bounds.")
++
++    idx = _gpu_knn_indices(p1, p2, lengths2, K, norm, return_sorted)
++    valid_query = torch.arange(P1, device=p1.device)[None, :] < lengths1[:, None]
++    valid_rank = torch.arange(K, device=p1.device)[None, :] < lengths2[:, None]
++    valid = valid_query[:, :, None] & valid_rank[:, None, :]
++    idx.masked_fill_(~valid, 0)
++
++    # Recompute only selected distances with autograd enabled. This avoids
++    # retaining every search tile and preserves gradients to both inputs.
++    nn = knn_gather(p2, idx, lengths2)
++    delta = (p1[:, :, None, :] - nn).masked_fill(~valid[..., None], 0)
++    dists = _point_distance(delta, norm)
++    return _KNN(dists=dists, idx=idx, knn=nn if return_nn else None)
+ 
+ 
+ class _knn_points(Function):
+@@ -187,6 +273,11 @@
+     if lengths2 is None:
+         lengths2 = torch.full((p1.shape[0],), P2, dtype=torch.int64, device=p1.device)
+ 
++    if not _HAS_C:
++        return _gpu_knn_points(
++            p1, p2, lengths1, lengths2, K, version, norm, return_nn, return_sorted
++        )
++
+     p1_dists, p1_idx = _knn_points.apply(
+         p1, p2, lengths1, lengths2, K, version, norm, return_sorted
+     )
+@@ -231,6 +322,16 @@
+     if lengths is None:
+         lengths = torch.full((x.shape[0],), M, dtype=torch.int64, device=x.device)
+ 
++    if not _HAS_C:
++        if N == 0 or M == 0:
++            # An empty reduction keeps a zero gradient connection to x.
++            empty = x[:, :0].sum(dim=1, dtype=x.dtype)
++            return empty[:, None, None, :].expand(N, L, K, U)
++        flat_idx = idx.reshape(N, L * K, 1).expand(-1, -1, U)
++        gathered = x.gather(1, flat_idx).reshape(N, L, K, U)
++        padding = torch.arange(K, device=x.device)[None, :] >= lengths[:, None]
++        return gathered.masked_fill(padding[:, None, :, None], 0)
++
+     idx_expanded = idx[:, :, :, None].expand(-1, -1, -1, U)
+     # idx_expanded has shape [N, L, K, U]
+ 
